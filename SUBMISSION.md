@@ -4,8 +4,8 @@
 **College & Roll Number:** VIT Vellore | 23BAI0204
 **Problem:** Problem 2 - Illiquid Asset Valuation & Uncertainty Calibration  
 **Repository:** https://github.com/divi20-26/Yube_Submission
-**Live Demo:** Pending Vercel deployment
-**Frozen Commit SHA:** Pending final commit
+**Live Demo:** https://yubi-challenge-problem2.vercel.app/
+**Frozen Commit SHA:** 8204abf7fb684f8d91d461f9fe47256a9ac492e2
 
 ## Problem
 
