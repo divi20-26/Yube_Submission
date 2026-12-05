@@ -27,6 +27,10 @@ The pipeline prices each spread estimate by discounting the bond's scheduled cou
 
 ## Web demo
 
+**Live public demo:** [https://yubi-challenge-problem2.vercel.app/](https://yubi-challenge-problem2.vercel.app/)
+
+**GitHub repository:** [divi20-26/Yube_Submission](https://github.com/divi20-26/Yube_Submission)
+
 The static dashboard in `public/` displays the generated synthetic valuation results with search, filters, and CSV download. It does not run new valuations or accept user bond data. The dashboard can be deployed on Vercel from the repository root; the static assets in `public/` must be included in the repository.
 
 After regenerating results with `make run`, refresh the dashboard's checked-in assets with `python scripts/sync_dashboard.py`. To publish, push the repository to GitHub, import it in Vercel, and deploy from the repository root. `vercel.json` configures the static output directory.

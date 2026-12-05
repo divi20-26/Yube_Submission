@@ -3,8 +3,9 @@
 **Candidate Full Name:** Divita Dubey  
 **College & Roll Number:** VIT Vellore | 23BAI0204
 **Problem:** Problem 2 - Illiquid Asset Valuation & Uncertainty Calibration  
-**Repository:** https://github.com/divi20-26/Yube_Submission
-**Live Demo:** https://yubi-challenge-problem2.vercel.app/
+**Repository:** [divi20-26/Yube_Submission](https://github.com/divi20-26/Yube_Submission)
+
+**Public Live Demo:** [https://yubi-challenge-problem2.vercel.app/](https://yubi-challenge-problem2.vercel.app/)
 **Frozen Commit SHA:** 631e19f8ced8c423dd2a1ebe8102a2367529cf37
 
 ## Problem
