@@ -5,7 +5,7 @@
 **Problem:** Problem 2 - Illiquid Asset Valuation & Uncertainty Calibration  
 **Repository:** https://github.com/divi20-26/Yube_Submission
 **Live Demo:** https://yubi-challenge-problem2.vercel.app/
-**Frozen Commit SHA:** Pending YUBI 2.0 milestone commit
+**Frozen Commit SHA:** 631e19f8ced8c423dd2a1ebe8102a2367529cf37
 
 ## Problem
 
