@@ -1,10 +1,11 @@
 # Submission
 
 **Candidate Full Name:** Divita Dubey  
-**College & Roll Number:** VIT Vellore | roll no.  
+**College & Roll Number:** VIT Vellore | 23BAI0204
 **Problem:** Problem 2 - Illiquid Asset Valuation & Uncertainty Calibration  
-**Repository:** https://github.com/<you>/yubi-challenge-problem2  
-**Frozen Commit SHA:** pending final tag
+**Repository:** https://github.com/divi20-26/Yube_Submission
+**Live Demo:** Pending Vercel deployment
+**Frozen Commit SHA:** Pending final commit
 
 ## Problem
 

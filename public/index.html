@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2a">
+  <meta name="description" content="Synthetic illiquid bond valuation results with liquidity-aware uncertainty intervals.">
+  <title>Yubi Bond Valuation | Model Results</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101b2a;
+      color: #e8eef5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #91a1b5;
+      --line: #27374a;
+      --panel: #172538;
+      --accent: #61dfbd;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: radial-gradient(ellipse at 75% -15%, #244353 0, transparent 38%), #101b2a; }
+    main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 64px; }
+    .topline, .title-row, .toolbar, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .tag { border: 1px solid #3c5a62; border-radius: 999px; padding: 7px 11px; color: #a7f0dd; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 32px 0 8px; font-size: clamp(32px, 5vw, 52px); letter-spacing: -.045em; line-height: 1.05; }
+    .subtitle { max-width: 700px; margin: 0; color: var(--muted); line-height: 1.65; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 30px 0; }
+    .card, .panel { border: 1px solid var(--line); border-radius: 14px; background: rgb(23 37 56 / 88%); }
+    .card { padding: 20px; }
+    .card-label { color: var(--muted); font-size: 12px; }
+    .card-value { margin-top: 10px; font-size: 27px; font-weight: 700; letter-spacing: -.03em; }
+    .card-note { margin-top: 5px; color: #71859b; font-size: 11px; }
+    .panel { margin-top: 18px; padding: 22px; }
+    h2 { margin: 0; font-size: 17px; }
+    .section-note { margin: 6px 0 18px; color: var(--muted); font-size: 13px; }
+    .toolbar { justify-content: flex-start; flex-wrap: wrap; margin-bottom: 16px; }
+    input, select, .download { min-height: 40px; border: 1px solid #35485e; border-radius: 8px; background: #101b2a; color: #e8eef5; padding: 0 12px; font: inherit; font-size: 13px; }
+    input { width: min(280px, 100%); }
+    .download { display: inline-flex; align-items: center; text-decoration: none; color: #a7f0dd; }
+    .download:hover { border-color: var(--accent); }
+    .count { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .pagination button { min-height: 34px; border: 1px solid #35485e; border-radius: 7px; background: #101b2a; color: #e8eef5; padding: 0 11px; font: inherit; cursor: pointer; }
+    .pagination button:disabled { opacity: .4; cursor: default; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 12px; }
+    th { padding: 11px 12px; color: #91a1b5; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+    td { padding: 13px 12px; border-top: 1px solid #26364a; }
+    tbody tr:hover { background: rgb(97 223 189 / 4%); }
+    .number { font-variant-numeric: tabular-nums; }
+    .flag { display: inline-block; border-radius: 999px; padding: 5px 8px; background: #263a4d; color: #c8d6e5; font-size: 10px; font-weight: 700; }
+    .flag.ok { background: #183c36; color: #9af0d7; }
+    .flag.wide { background: #3e3524; color: #f0d99c; }
+    .flag.review { background: #482d35; color: #ffb8bd; }
+    .empty, .error { padding: 28px; color: var(--muted); text-align: center; }
+    .error { color: #ffb8bd; }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .charts img { display: block; width: 100%; border-radius: 8px; background: white; }
+    .chart-label { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+    footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 24px; color: #71859b; font-size: 11px; line-height: 1.6; }
+    @media (max-width: 760px) {
+      main { width: min(100% - 28px, 1180px); padding-top: 28px; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .card { padding: 16px; }
+      .card-value { font-size: 23px; }
+      .charts { grid-template-columns: 1fr; }
+      footer { flex-direction: column; }
+      .count { width: 100%; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topline">
+      <div class="brand">Yubi · Problem 2</div>
+      <div class="tag">Synthetic demonstration</div>
+    </div>
+    <h1>Illiquid Bond Valuation</h1>
+    <p class="subtitle">Spread estimates, price ranges, and liquidity-aware uncertainty for bonds with sparse trading data. Explore the completed model output below.</p>
+
+    <section class="cards" aria-label="Model performance summary">
+      <article class="card"><div class="card-label">Bonds valued</div><div class="card-value" id="valuations">—</div><div class="card-note">Test-period valuation rows</div></article>
+      <article class="card"><div class="card-label">Mean absolute error</div><div class="card-value">47.39 <span style="font-size:14px;color:#91a1b5">bps</span></div><div class="card-note">Observed test trades</div></article>
+      <article class="card"><div class="card-label">Interval coverage</div><div class="card-value">96.36%</div><div class="card-note">90% nominal target</div></article>
+      <article class="card"><div class="card-label">Mean interval width</div><div class="card-value">264.79 <span style="font-size:14px;color:#91a1b5">bps</span></div><div class="card-note">Spread uncertainty range</div></article>
+    </section>
+
+    <section class="panel" aria-labelledby="results-title">
+      <h2 id="results-title">Valuation results</h2>
+      <p class="section-note">Search and filter the synthetic test-period predictions. Prices are per 100 face value.</p>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search bond, rating, or sector" aria-label="Search results">
+        <select id="liquidity" aria-label="Filter by liquidity"><option value="">All liquidity</option><option>low</option><option>medium</option><option>high</option></select>
+        <select id="confidence" aria-label="Filter by confidence"><option value="">All flags</option><option>OK</option><option>WIDE</option><option>REFER_TO_HUMAN</option></select>
+        <a class="download" href="./valuations.csv" download>Download CSV</a>
+        <span class="count" id="count" aria-live="polite">Loading results…</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bond</th><th>Date</th><th>Rating</th><th>Sector</th><th>Liquidity</th><th>Spread (bps)</th><th>Spread interval (bps)</th><th>Price</th><th>Review flag</th></tr></thead>
+          <tbody id="results"><tr><td class="empty" colspan="9">Loading valuation results…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination"><button id="previous" type="button">Previous</button><span id="page">Page 1 of 1</span><button id="next" type="button">Next</button></div>
+    </section>
+
+    <section class="panel">
+      <h2>Model diagnostics</h2>
+      <p class="section-note">Evaluation uses generated synthetic trades only; it is not evidence of real-market performance.</p>
+      <div class="charts">
+        <div><p class="chart-label">Predicted vs. observed spread</p><img src="./predicted_vs_actual.png" alt="Scatter plot comparing predicted and observed synthetic spreads"></div>
+        <div><p class="chart-label">Interval coverage by liquidity</p><img src="./coverage_by_bucket.png" alt="Bar chart showing synthetic prediction interval coverage by liquidity bucket"></div>
+      </div>
+    </section>
+    <footer><span>Research prototype · Synthetic data only · Not investment advice</span><span>Intervals use liquidity-bucket Mondrian conformal calibration.</span></footer>
+  </main>
+  <script>
+    const fields = ["bond_id", "timestamp", "rating", "sector", "liquidity_bucket", "point_spread_bps", "lower_spread_bps", "upper_spread_bps", "point_price", "lower_price", "upper_price", "confidence_flag"];
+    let rows = [];
+    const table = document.querySelector("#results");
+    const search = document.querySelector("#search");
+    const liquidity = document.querySelector("#liquidity");
+    const confidence = document.querySelector("#confidence");
+    const count = document.querySelector("#count");
+    const pageLabel = document.querySelector("#page");
+    const previous = document.querySelector("#previous");
+    const next = document.querySelector("#next");
+    let page = 0;
+    const pageSize = 25;
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const number = (value, digits = 1) => Number(value).toFixed(digits);
+
+    function render() {
+      const query = search.value.trim().toLowerCase();
+      const shown = rows.filter((row) => {
+        const matchesText = [row.bond_id, row.rating, row.sector].some((value) => value.toLowerCase().includes(query));
+        return matchesText && (!liquidity.value || row.liquidity_bucket === liquidity.value) && (!confidence.value || row.confidence_flag === confidence.value);
+      });
+      const pageCount = Math.max(1, Math.ceil(shown.length / pageSize));
+      page = Math.min(page, pageCount - 1);
+      count.textContent = `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} bonds`;
+      pageLabel.textContent = `Page ${page + 1} of ${pageCount}`;
+      previous.disabled = page === 0;
+      next.disabled = page >= pageCount - 1;
+      if (!shown.length) {
+        table.innerHTML = '<tr><td class="empty" colspan="9">No results match these filters.</td></tr>';
+        return;
+      }
+      table.innerHTML = shown.slice(page * pageSize, (page + 1) * pageSize).map((row) => {
+        const flagClass = row.confidence_flag === "OK" ? "ok" : row.confidence_flag === "WIDE" ? "wide" : "review";
+        return `<tr>
+          <td><strong>${escapeHtml(row.bond_id)}</strong></td><td>${escapeHtml(row.timestamp)}</td>
+          <td>${escapeHtml(row.rating)}</td><td>${escapeHtml(row.sector)}</td><td>${escapeHtml(row.liquidity_bucket)}</td>
+          <td class="number">${number(row.point_spread_bps)}</td>
+          <td class="number">${number(row.lower_spread_bps)} to ${number(row.upper_spread_bps)}</td>
+          <td class="number">${number(row.point_price, 2)}</td>
+          <td><span class="flag ${flagClass}">${escapeHtml(row.confidence_flag)}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    [search, liquidity, confidence].forEach((control) => control.addEventListener("input", () => { page = 0; render(); }));
+    previous.addEventListener("click", () => { page = Math.max(0, page - 1); render(); });
+    next.addEventListener("click", () => { page += 1; render(); });
+    fetch("./valuations.csv")
+      .then((response) => {
+        if (!response.ok) throw new Error(`Could not load valuation data (HTTP ${response.status}).`);
+        return response.text();
+      })
+      .then((csv) => {
+        const lines = csv.trim().split(/\r?\n/);
+        const headers = lines.shift().split(",");
+        if (fields.some((field) => !headers.includes(field))) throw new Error("The valuation CSV is missing expected columns.");
+        rows = lines.map((line) => {
+          const values = line.split(",");
+          return Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""]));
+        });
+        document.querySelector("#valuations").textContent = rows.length.toLocaleString();
+        render();
+      })
+      .catch((error) => {
+        table.innerHTML = `<tr><td class="error" colspan="9">${escapeHtml(error.message)}</td></tr>`;
+        count.textContent = "Results unavailable";
+      });
+  </script>
+</body>
+</html>
