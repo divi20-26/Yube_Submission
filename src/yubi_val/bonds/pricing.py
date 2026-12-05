@@ -1,7 +1,9 @@
 import math
 from datetime import date
+from typing import Iterable
 
 from .cashflows import cash_flow_schedule
+from .daycount import year_fraction
 
 
 def price_from_curve(cashflows: list[tuple[date, float, float]], curve_yields: list[float], spread: float) -> float:
@@ -19,16 +21,22 @@ def price_from_curve(cashflows: list[tuple[date, float, float]], curve_yields: l
 def price_from_spread(issue_date: date, maturity_date: date, coupon: float, frequency: int,
                       valuation_date: date, benchmark_yield: float, spread: float,
                       day_count: str = "ACT/365") -> float:
-    del day_count
     schedule = cash_flow_schedule(issue_date, maturity_date, coupon, frequency, valuation_date)
     if not schedule:
         return 0.0
-    cashflows = []
-    previous = valuation_date
-    for payment_date, amount, _ in schedule:
-        tau = (payment_date - valuation_date).days / 365.0
-        cashflows.append((payment_date, amount, tau))
+    cashflows = _discount_cashflows(schedule, valuation_date, day_count)
     return price_from_curve(cashflows, [benchmark_yield], spread)
+
+
+def _discount_cashflows(
+    schedule: Iterable[tuple[date, float, float]],
+    valuation_date: date,
+    day_count: str,
+) -> list[tuple[date, float, float]]:
+    return [
+        (payment_date, amount, year_fraction(valuation_date, payment_date, day_count))
+        for payment_date, amount, _ in schedule
+    ]
 
 
 def yield_from_price(issue_date: date, maturity_date: date, coupon: float, frequency: int,
@@ -40,9 +48,9 @@ def yield_from_price(issue_date: date, maturity_date: date, coupon: float, frequ
         return 0.0
 
     low, high = -1.0, 5.0
+    cashflows = _discount_cashflows(schedule, valuation_date, day_count)
     for _ in range(100):
         mid = (low + high) / 2.0
-        cashflows = [(d, amount, (d - valuation_date).days / 365.0) for d, amount, _ in schedule]
         candidate = price_from_curve(cashflows, [mid], 0.0)
         if candidate > price:
             low = mid

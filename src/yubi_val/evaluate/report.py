@@ -1,72 +1,143 @@
+from html import escape
+import json
 from pathlib import Path
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-
-from .metrics import spread_metrics, coverage, mean_width, winkler_score
 
 
-def write_report(output_dir: Path, frame: pd.DataFrame, test: pd.DataFrame,
-                 results: pd.DataFrame, elapsed: float) -> None:
-    output_dir.mkdir(parents=True, exist_ok=True)
-    observed = test.dropna(subset=["spread_bps"])
-    if len(observed):
-        lower = results.loc[results["bond_id"].isin(observed["bond_id"]), "lower_spread_bps"].to_numpy()
-        upper = results.loc[results["bond_id"].isin(observed["bond_id"]), "upper_spread_bps"].to_numpy()
-        point = results.loc[results["bond_id"].isin(observed["bond_id"]), "point_spread_bps"].to_numpy()
-        actual = observed["spread_bps"].to_numpy()
-    else:
-        lower = upper = point = actual = np.array([])
+def _format_metric(value: float | int | None, suffix: str = "") -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:.3f}{suffix}"
 
-    nominal = 0.90
-    metrics = {
-        "runtime_seconds": elapsed,
-        "valuations": len(results),
-        "mae_bps": float(spread_metrics(actual, point)["mae_bps"]) if len(actual) else None,
-        "rmse_bps": float(spread_metrics(actual, point)["rmse_bps"]) if len(actual) else None,
-        "coverage": float(coverage(actual, lower, upper)) if len(actual) else None,
-        "mean_width_bps": float(mean_width(lower, upper)) if len(actual) else None,
-        "winkler_score": float(winkler_score(actual, lower, upper, 1 - nominal)) if len(actual) else None,
-    }
+
+def write_report(
+    output_dir: Path,
+    frame: pd.DataFrame,
+    test: pd.DataFrame,
+    results: pd.DataFrame,
+    elapsed: float,
+) -> None:
+    del frame
+    metrics_path = output_dir / "metrics.json"
+    if not metrics_path.is_file():
+        raise FileNotFoundError(f"pipeline metrics are missing: {metrics_path}")
+    with metrics_path.open("r", encoding="utf-8") as handle:
+        metrics = json.load(handle)
+
+    observed_mask = np.isfinite(test["spread_bps"].to_numpy(dtype=float))
+    observed = test.loc[observed_mask]
+    observed_results = results.loc[observed.index]
+    actual = observed["spread_bps"].to_numpy(dtype=float)
+    point = observed_results["point_spread_bps"].to_numpy(dtype=float)
+    lower_90 = observed_results["lower_spread_bps_90"].to_numpy(dtype=float)
+    upper_90 = observed_results["upper_spread_bps_90"].to_numpy(dtype=float)
 
     plt.figure(figsize=(7, 5))
     if len(actual):
-        order = np.argsort(actual)
         plt.scatter(actual, point, s=8, alpha=0.5)
-        plt.plot([actual.min(), actual.max()], [actual.min(), actual.max()], "k--", label="Parity")
+        minimum = min(float(actual.min()), float(point.min()))
+        maximum = max(float(actual.max()), float(point.max()))
+        plt.plot([minimum, maximum], [minimum, maximum], "k--", label="Parity")
         plt.xlabel("Observed spread (bps)")
-        plt.ylabel("Predicted spread (bps)")
+        plt.ylabel("Optimized ensemble spread (bps)")
         plt.legend()
     plt.tight_layout()
     plt.savefig(output_dir / "predicted_vs_actual.png", dpi=150)
     plt.close()
 
-    bucket_rows = []
-    if len(actual):
-        observed_results = results.set_index("bond_id").loc[observed["bond_id"]].copy()
-        for bucket, group in observed_results.groupby("liquidity_bucket"):
-            ids = group.index
-            mask = observed["bond_id"].isin(ids)
-            bucket_actual = observed.loc[mask, "spread_bps"].to_numpy()
-            bucket_rows.append({"bucket": bucket, "coverage": coverage(bucket_actual, group["lower_spread_bps"].to_numpy(), group["upper_spread_bps"].to_numpy()), "mean_width_bps": mean_width(group["lower_spread_bps"].to_numpy(), group["upper_spread_bps"].to_numpy())})
-
-    buckets = pd.DataFrame(bucket_rows)
-    if not buckets.empty:
+    buckets = observed_results[["liquidity_bucket"]].copy()
+    buckets["covered"] = (actual >= lower_90) & (actual <= upper_90)
+    coverage_by_bucket = buckets.groupby("liquidity_bucket", observed=True)["covered"].mean()
+    if not coverage_by_bucket.empty:
         plt.figure(figsize=(7, 4))
-        plt.bar(buckets["bucket"], buckets["coverage"])
-        plt.axhline(nominal, color="red", linestyle="--", label="90% target")
+        plt.bar(coverage_by_bucket.index, coverage_by_bucket.values)
+        plt.axhline(0.90, color="red", linestyle="--", label="90% target")
         plt.ylim(0, 1)
+        plt.ylabel("Empirical coverage")
         plt.legend()
         plt.tight_layout()
         plt.savefig(output_dir / "coverage_by_bucket.png", dpi=150)
         plt.close()
 
-    html = ["<html><head><title>Illiquid Bond Valuation Report</title></head><body>", "<h1>Illiquid Bond Valuation Report</h1>", "<p>Synthetic data; no real-market claims.</p>", "<h2>Metrics</h2><table border='1'>"]
-    for key, value in metrics.items():
-        html.append(f"<tr><td>{key}</td><td>{value}</td></tr>")
-    html.append("</table><h2>Plots</h2>")
-    html.append("<img src='predicted_vs_actual.png' width='700'><br>")
-    if not buckets.empty:
-        html.append("<img src='coverage_by_bucket.png' width='700'>")
-    html.append("</body></html>")
-    (output_dir / "report.html").write_text("".join(html), encoding="utf-8")
+    rows = [
+        "<html><head><meta charset='utf-8'><title>Illiquid Bond Valuation Report</title>",
+        "<style>body{font:15px system-ui;max-width:1000px;margin:40px auto;padding:0 20px;color:#172538}"
+        "table{border-collapse:collapse;margin:16px 0 32px;width:100%}td,th{border:1px solid #d5dde5;"
+        "padding:9px;text-align:left}th{background:#edf2f6}img{max-width:100%}</style></head><body>",
+        "<h1>Illiquid Bond Valuation Report</h1>",
+        "<p>Synthetic data only; no real-market performance claim. ",
+        f"Pipeline runtime: {_format_metric(elapsed, ' seconds')}.</p>",
+        "<h2>Point-model comparison</h2><table><thead><tr><th>Model</th><th>N</th><th>MAE (bps)</th>"
+        "<th>RMSE (bps)</th><th>R²</th><th>MAPE (%)*</th></tr></thead><tbody>",
+    ]
+    for model_name, model_metrics in metrics["model_comparison"].items():
+        rows.append(
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+                escape(model_name.replace("_", " ").title()),
+                model_metrics["sample_count"],
+                _format_metric(model_metrics["mae_bps"]),
+                _format_metric(model_metrics["rmse_bps"]),
+                _format_metric(model_metrics["r2"]),
+                _format_metric(model_metrics["mape_pct"]),
+            )
+        )
+    rows.extend([
+        "</tbody></table><h2>Prediction interval evaluation</h2>",
+        "<table><thead><tr><th>Interval</th><th>N</th><th>Target coverage</th><th>Observed coverage</th>"
+        "<th>Mean width (bps)</th><th>Winkler score</th><th>Pinball loss (lower / upper)</th>"
+        "</tr></thead><tbody>",
+    ])
+    for level, interval in metrics["intervals"].items():
+        rows.append(
+            "<tr><td>{}%</td><td>{}</td><td>{:.1%}</td><td>{:.1%}</td><td>{}</td><td>{}</td>"
+            "<td>{} / {}</td></tr>".format(
+                escape(level),
+                interval["sample_count"],
+                interval["target_coverage"],
+                interval["coverage"],
+                _format_metric(interval["mean_width_bps"]),
+                _format_metric(interval["winkler_score"]),
+                _format_metric(interval["lower_pinball_loss"]),
+                _format_metric(interval["upper_pinball_loss"]),
+            )
+        )
+    rows.extend([
+        "</tbody></table><h2>Calibration sample sufficiency</h2>",
+        "<table><thead><tr><th>Interval</th><th>Calibration rows</th><th>Minimum per group</th>"
+        "<th>Groups using pooled fallback</th><th>Global sample sufficient</th></tr></thead><tbody>",
+    ])
+    for level, interval in metrics["intervals"].items():
+        calibration = interval["calibration"]
+        rows.append(
+            "<tr><td>{}%</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+                escape(level),
+                calibration["global_calibration_count"],
+                calibration["minimum_group_samples"],
+                escape(", ".join(calibration["groups_using_pooled_fallback"]) or "None"),
+                calibration["global_sample_sufficient"],
+            )
+        )
+    rows.extend([
+        "</tbody></table><p>*MAPE excludes observations with absolute spreads below 1 bp.</p>",
+        "<h2>Coverage by liquidity (90% interval)</h2>",
+        "<table><thead><tr><th>Liquidity</th><th>N</th><th>Coverage</th><th>Mean width (bps)</th>"
+        "</tr></thead><tbody>",
+    ])
+    for group, group_metrics in metrics["intervals"]["90"]["coverage_by_liquidity"].items():
+        rows.append(
+            "<tr><td>{}</td><td>{}</td><td>{:.1%}</td><td>{}</td></tr>".format(
+                escape(group),
+                group_metrics["sample_count"],
+                group_metrics["coverage"],
+                _format_metric(group_metrics["mean_width_bps"]),
+            )
+        )
+    rows.extend(["</tbody></table><h2>Diagnostics</h2>"])
+    rows.append("<img src='predicted_vs_actual.png' alt='Predicted versus observed spreads'>")
+    if not coverage_by_bucket.empty:
+        rows.append("<img src='coverage_by_bucket.png' alt='Coverage by liquidity bucket'>")
+    rows.append("</body></html>")
+    (output_dir / "report.html").write_text("".join(rows), encoding="utf-8")

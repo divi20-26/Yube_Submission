@@ -3,7 +3,7 @@ n_bonds: 3000
 n_days: 400
 train_fraction: 0.60
 calibration_fraction: 0.20
-alpha: 0.10
+validation_fraction: 0.20
 liquidity_buckets:
   - high
   - medium

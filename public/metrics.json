@@ -1,0 +1,358 @@
+{
+  "runtime_seconds": 5.603902599999856,
+  "valuations": 567,
+  "observed_test_rows": 275,
+  "test_inference_seconds": 0.007235400000354275,
+  "test_inference_rows_per_second": 78364.70685411135,
+  "ensemble": {
+    "lightgbm_weight": 0.74,
+    "matrix_pricing_weight": 0.26,
+    "validation_mae_bps": 54.246003275736,
+    "validation_rows": 156,
+    "validation_period_start": "2024-07-09",
+    "validation_period_end": "2024-08-26"
+  },
+  "model_comparison": {
+    "matrix_pricing": {
+      "sample_count": 275,
+      "mae_bps": 48.444757051983586,
+      "rmse_bps": 64.8896334324296,
+      "r2": 0.759090776266227,
+      "mape_pct": 39.10440255619292,
+      "mape_sample_count": 275
+    },
+    "lightgbm": {
+      "sample_count": 275,
+      "mae_bps": 50.84049871017435,
+      "rmse_bps": 68.03607179347289,
+      "r2": 0.7351614215199407,
+      "mape_pct": 40.008259316448594,
+      "mape_sample_count": 275
+    },
+    "optimized_ensemble": {
+      "sample_count": 275,
+      "mae_bps": 47.776375838017515,
+      "rmse_bps": 64.53608339104404,
+      "r2": 0.7617088040913992,
+      "mape_pct": 38.06447655657307,
+      "mape_sample_count": 275
+    }
+  },
+  "intervals": {
+    "80": {
+      "target_coverage": 0.8,
+      "sample_count": 275,
+      "coverage": 0.8036363636363636,
+      "mean_width_bps": 165.16002667142064,
+      "winkler_score": 233.34695749780323,
+      "lower_pinball_loss": 11.180743052149769,
+      "upper_pinball_loss": 17.936575670248526,
+      "calibration": {
+        "alpha": 0.19999999999999996,
+        "global_calibration_count": 254,
+        "global_sample_sufficient": true,
+        "minimum_group_samples": 5,
+        "group_sample_counts": {
+          "low": 39,
+          "high": 45,
+          "medium": 170
+        },
+        "groups_using_pooled_fallback": []
+      },
+      "coverage_by_liquidity": {
+        "high": {
+          "sample_count": 37,
+          "coverage": 0.6756756756756757,
+          "mean_width_bps": 115.08903969671607,
+          "winkler_score": 212.3487042192334
+        },
+        "low": {
+          "sample_count": 38,
+          "coverage": 0.8947368421052632,
+          "mean_width_bps": 231.44556846100602,
+          "winkler_score": 245.0335851985182
+        },
+        "medium": {
+          "sample_count": 200,
+          "coverage": 0.81,
+          "mean_width_bps": 161.82890632171976,
+          "winkler_score": 235.01117509120274
+        }
+      },
+      "coverage_by_rating": {
+        "A": {
+          "sample_count": 42,
+          "coverage": 0.8571428571428571,
+          "mean_width_bps": 184.69845915491456,
+          "winkler_score": 229.40319868131525
+        },
+        "AA": {
+          "sample_count": 44,
+          "coverage": 0.7954545454545454,
+          "mean_width_bps": 157.08245638843937,
+          "winkler_score": 254.78303035001937
+        },
+        "AAA": {
+          "sample_count": 48,
+          "coverage": 0.75,
+          "mean_width_bps": 168.78592240969203,
+          "winkler_score": 280.07461105000306
+        },
+        "B": {
+          "sample_count": 36,
+          "coverage": 0.8611111111111112,
+          "mean_width_bps": 181.95849331721553,
+          "winkler_score": 231.01172876048608
+        },
+        "BB": {
+          "sample_count": 51,
+          "coverage": 0.7450980392156863,
+          "mean_width_bps": 161.34681283144317,
+          "winkler_score": 227.61448889352755
+        },
+        "BBB": {
+          "sample_count": 54,
+          "coverage": 0.8333333333333334,
+          "mean_width_bps": 145.72456443619174,
+          "winkler_score": 184.3830209728192
+        }
+      },
+      "coverage_by_sector": {
+        "Financial": {
+          "sample_count": 70,
+          "coverage": 0.7571428571428571,
+          "mean_width_bps": 160.90212026287998,
+          "winkler_score": 249.98305764226362
+        },
+        "Govt": {
+          "sample_count": 61,
+          "coverage": 0.8852459016393442,
+          "mean_width_bps": 159.20532377397365,
+          "winkler_score": 197.57600699530082
+        },
+        "Industrial": {
+          "sample_count": 71,
+          "coverage": 0.7746478873239436,
+          "mean_width_bps": 163.282301218989,
+          "winkler_score": 254.67591228014535
+        },
+        "Utility": {
+          "sample_count": 73,
+          "coverage": 0.8082191780821918,
+          "mean_width_bps": 176.04507917093792,
+          "winkler_score": 226.54072710046233
+        }
+      }
+    },
+    "90": {
+      "target_coverage": 0.9,
+      "sample_count": 275,
+      "coverage": 0.9527272727272728,
+      "mean_width_bps": 255.7838149411609,
+      "winkler_score": 312.2115612220729,
+      "lower_pinball_loss": 8.509609401959557,
+      "upper_pinball_loss": 13.097955147284312,
+      "calibration": {
+        "alpha": 0.09999999999999998,
+        "global_calibration_count": 254,
+        "global_sample_sufficient": true,
+        "minimum_group_samples": 10,
+        "group_sample_counts": {
+          "low": 39,
+          "high": 45,
+          "medium": 170
+        },
+        "groups_using_pooled_fallback": []
+      },
+      "coverage_by_liquidity": {
+        "high": {
+          "sample_count": 37,
+          "coverage": 0.8918918918918919,
+          "mean_width_bps": 204.9947345029096,
+          "winkler_score": 244.40298960661548
+        },
+        "low": {
+          "sample_count": 38,
+          "coverage": 1.0,
+          "mean_width_bps": 309.1154169845373,
+          "winkler_score": 309.1154169845373
+        },
+        "medium": {
+          "sample_count": 200,
+          "coverage": 0.955,
+          "mean_width_bps": 255.04679043399585,
+          "winkler_score": 325.3444143760642
+        }
+      },
+      "coverage_by_rating": {
+        "A": {
+          "sample_count": 42,
+          "coverage": 0.9761904761904762,
+          "mean_width_bps": 276.2593270442294,
+          "winkler_score": 283.8908899562153
+        },
+        "AA": {
+          "sample_count": 44,
+          "coverage": 0.9545454545454546,
+          "mean_width_bps": 238.6487307799405,
+          "winkler_score": 354.80770726141515
+        },
+        "AAA": {
+          "sample_count": 48,
+          "coverage": 0.9791666666666666,
+          "mean_width_bps": 264.9143220390242,
+          "winkler_score": 388.1421547843782
+        },
+        "B": {
+          "sample_count": 36,
+          "coverage": 0.9444444444444444,
+          "mean_width_bps": 284.9072082579635,
+          "winkler_score": 324.4821577222882
+        },
+        "BB": {
+          "sample_count": 51,
+          "coverage": 0.9019607843137255,
+          "mean_width_bps": 251.3397931843673,
+          "winkler_score": 289.7812864176746
+        },
+        "BBB": {
+          "sample_count": 54,
+          "coverage": 0.9629629629629629,
+          "mean_width_bps": 230.48586687188234,
+          "winkler_score": 245.04066895282955
+        }
+      },
+      "coverage_by_sector": {
+        "Financial": {
+          "sample_count": 70,
+          "coverage": 0.9428571428571428,
+          "mean_width_bps": 242.10759890917788,
+          "winkler_score": 342.38354876546543
+        },
+        "Govt": {
+          "sample_count": 61,
+          "coverage": 0.9672131147540983,
+          "mean_width_bps": 258.07247406709746,
+          "winkler_score": 271.56323404029365
+        },
+        "Industrial": {
+          "sample_count": 71,
+          "coverage": 0.9436619718309859,
+          "mean_width_bps": 261.4093187789401,
+          "winkler_score": 350.1744313724704
+        },
+        "Utility": {
+          "sample_count": 73,
+          "coverage": 0.958904109589041,
+          "mean_width_bps": 261.51417306546716,
+          "winkler_score": 280.32313724087885
+        }
+      }
+    },
+    "95": {
+      "target_coverage": 0.95,
+      "sample_count": 275,
+      "coverage": 0.9927272727272727,
+      "mean_width_bps": 430.1336851635056,
+      "winkler_score": 487.3949434538137,
+      "lower_pinball_loss": 6.8493757916417355,
+      "upper_pinball_loss": 8.128978812955724,
+      "calibration": {
+        "alpha": 0.050000000000000044,
+        "global_calibration_count": 254,
+        "global_sample_sufficient": true,
+        "minimum_group_samples": 19,
+        "group_sample_counts": {
+          "low": 39,
+          "high": 45,
+          "medium": 170
+        },
+        "groups_using_pooled_fallback": []
+      },
+      "coverage_by_liquidity": {
+        "high": {
+          "sample_count": 37,
+          "coverage": 1.0,
+          "mean_width_bps": 325.6607564081278,
+          "winkler_score": 325.6607564081278
+        },
+        "low": {
+          "sample_count": 38,
+          "coverage": 1.0,
+          "mean_width_bps": 417.55336994305816,
+          "winkler_score": 417.55336994305816
+        },
+        "medium": {
+          "sample_count": 200,
+          "coverage": 0.99,
+          "mean_width_bps": 451.8514368751355,
+          "winkler_score": 530.5856670243093
+        }
+      },
+      "coverage_by_rating": {
+        "A": {
+          "sample_count": 42,
+          "coverage": 1.0,
+          "mean_width_bps": 416.4669622605925,
+          "winkler_score": 416.4669622605925
+        },
+        "AA": {
+          "sample_count": 44,
+          "coverage": 0.9772727272727273,
+          "mean_width_bps": 406.9692010599637,
+          "winkler_score": 557.8023487068792
+        },
+        "AAA": {
+          "sample_count": 48,
+          "coverage": 0.9791666666666666,
+          "mean_width_bps": 392.5554835391669,
+          "winkler_score": 582.3510571510514
+        },
+        "B": {
+          "sample_count": 36,
+          "coverage": 1.0,
+          "mean_width_bps": 564.1510100454457,
+          "winkler_score": 564.1510100454457
+        },
+        "BB": {
+          "sample_count": 51,
+          "coverage": 1.0,
+          "mean_width_bps": 451.51333981494565,
+          "winkler_score": 451.51333981494565
+        },
+        "BBB": {
+          "sample_count": 54,
+          "coverage": 1.0,
+          "mean_width_bps": 383.50418993152715,
+          "winkler_score": 383.50418993152715
+        }
+      },
+      "coverage_by_sector": {
+        "Financial": {
+          "sample_count": 70,
+          "coverage": 0.9857142857142858,
+          "mean_width_bps": 418.7175087031815,
+          "winkler_score": 548.8630448941881
+        },
+        "Govt": {
+          "sample_count": 61,
+          "coverage": 1.0,
+          "mean_width_bps": 409.19118199493454,
+          "winkler_score": 409.19118199493454
+        },
+        "Industrial": {
+          "sample_count": 71,
+          "coverage": 0.9859154929577465,
+          "mean_width_bps": 451.5448259453027,
+          "winkler_score": 545.0188892757856
+        },
+        "Utility": {
+          "sample_count": 73,
+          "coverage": 1.0,
+          "mean_width_bps": 437.75606941005253,
+          "winkler_score": 437.75606941005253
+        }
+      }
+    }
+  }
+}

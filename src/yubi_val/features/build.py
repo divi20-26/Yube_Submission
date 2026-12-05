@@ -9,8 +9,13 @@ CATEGORICAL = ["rating", "sector", "day_count", "seniority", "liquidity_bucket"]
 def build_features(frame: pd.DataFrame, reference: pd.DataFrame | None = None) -> pd.DataFrame:
     base = frame.copy()
     base[NUMERIC] = base[NUMERIC].apply(pd.to_numeric, errors="coerce")
+    if reference is None:
+        medians = base[NUMERIC].median().fillna(0.0)
+    else:
+        reference_numeric = reference[NUMERIC].apply(pd.to_numeric, errors="coerce")
+        medians = reference_numeric.median().fillna(0.0)
     for column in NUMERIC:
-        base[column] = base[column].fillna(base[column].median())
+        base[column] = base[column].fillna(medians[column])
     for column in CATEGORICAL:
         base[column] = base[column].fillna("Unknown").astype(str)
 

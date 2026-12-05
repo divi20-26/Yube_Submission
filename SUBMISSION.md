@@ -5,7 +5,7 @@
 **Problem:** Problem 2 - Illiquid Asset Valuation & Uncertainty Calibration  
 **Repository:** https://github.com/divi20-26/Yube_Submission
 **Live Demo:** https://yubi-challenge-problem2.vercel.app/
-**Frozen Commit SHA:** 8204abf7fb684f8d91d461f9fe47256a9ac492e2
+**Frozen Commit SHA:** Pending core-hardening commit
 
 ## Problem
 
@@ -15,32 +15,35 @@ We estimate the spread of bonds that rarely trade, then convert spread to price.
 
 1. Generate and validate bond attributes and observable-liquid spread observations.
 2. Split chronologically into train, calibration, and test periods.
-3. Predict spread with matrix pricing and LightGBM point/quantile models.
-4. Calibrate residual uncertainty with Mondrian CQR by liquidity bucket.
-5. Convert low/high spread to price, assigning OK, WIDE, or REFER_TO_HUMAN flags.
+3. Compare a matrix-pricing baseline with LightGBM; tune their blend on a chronological validation window.
+4. Calibrate nested 80%, 90%, and 95% spread intervals with Mondrian CQR by liquidity bucket.
+5. Convert point and interval spreads to cash-flow prices using each bond's day-count convention.
+6. Route wide 90% intervals to WIDE or REFER_TO_HUMAN review flags.
 
-Trade-offs: spread is modeled because it is stable relative to price; CQR avoids distributional assumptions; Mondrian improves liquidity-tier conditional coverage.
+Trade-offs: spread is modeled because it is stable relative to price; CQR avoids distributional assumptions; small liquidity groups use a pooled calibration quantile and report that fallback explicitly.
 
 ## Architecture
 
-CQR conformity scores are `max(q_lo-s, s-q_hi)`. Each bucket gets an empirical quantile `Q`, and the interval becomes `[q_lo-Q, q_hi+Q]`. Price decreases with spread, so `[P(s_hi), P(s_lo)]` is returned. Cash flows use configurable day-count conventions and exact schedules.
+CQR conformity scores are `max(q_lo-s, s-q_hi)`. Each sufficiently populated liquidity group gets an empirical correction quantile; undersized groups use the pooled correction. The resulting 80%, 90%, and 95% intervals are nested and include the point estimate. The ensemble weight is chosen on a validation window that precedes the independent conformal calibration window. Cash-flow prices discount scheduled coupons and principal with the row's ACT/365, 30/360, or ACT/ACT convention. Since the synthetic data has no issue date, the cash-flow schedule is anchored at the valuation date and uses a maturity date derived from the generated tenor.
 
 ## Invariants
 
 - Low, point, and high spreads remain ordered.
+- 80%, 90%, and 95% intervals are nested and contain the point spread.
 - Price decreases as spread rises.
+- Cash-flow point prices remain within the 90% price interval.
 - Yield and price round trips are tested.
-- Train/calibration/test timestamps are strictly chronological.
+- Train/validation/calibration/test timestamps are strictly chronological.
 - Conformal intervals are calibrated outside training data.
 - A fixed seed reproduces generated data and valuation outputs.
 
 ## Benchmarks
 
-Environment and final benchmark values are emitted by `make run` in `outputs/report.html`. Synthetic observed trades are used for evaluation; illiquid or missing observations are excluded from spread coverage calculations.
+With the checked-in default configuration and seed 42, 275 observed out-of-time rows produced 48.44 bps MAE for matrix pricing, 50.84 bps for LightGBM, and 47.78 bps for the validation-tuned blend. Empirical 80%/90%/95% interval coverage was 80.4%/95.3%/99.3%. These results are synthetic-only and should not be read as market performance. `make run` writes detailed model, interval, and subgroup metrics to `outputs/metrics.json` and a summary to `outputs/report.html`.
 
 ## Scale and trade-offs
 
-The 10x path is batch inference over feature matrices, reusable cash-flow schedules, and cached conformal quantiles. Recalibration cost grows with the number of calibration rows and bucket count. Small liquidity buckets require rolling or pooled fallback to avoid unstable quantiles.
+Inference runs in batches for the model; cash-flow valuations are generated row by row. Recalibration cost grows with the number of calibration rows, interval levels, and liquidity buckets. The pipeline uses a pooled calibration quantile when a bucket has too few samples for the finite-sample quantile rank.
 
 ## AI audit log
 

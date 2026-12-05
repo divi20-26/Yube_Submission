@@ -5,7 +5,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "outputs"
 DESTINATION = ROOT / "public"
-ASSETS = ("valuations.csv", "predicted_vs_actual.png", "coverage_by_bucket.png")
+ASSETS = ("valuations.csv", "metrics.json", "predicted_vs_actual.png", "coverage_by_bucket.png")
 
 
 def main() -> None:

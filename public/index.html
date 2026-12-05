@@ -83,9 +83,26 @@
 
     <section class="cards" aria-label="Model performance summary">
       <article class="card"><div class="card-label">Bonds valued</div><div class="card-value" id="valuations">—</div><div class="card-note">Test-period valuation rows</div></article>
-      <article class="card"><div class="card-label">Mean absolute error</div><div class="card-value">47.39 <span style="font-size:14px;color:#91a1b5">bps</span></div><div class="card-note">Observed test trades</div></article>
-      <article class="card"><div class="card-label">Interval coverage</div><div class="card-value">96.36%</div><div class="card-note">90% nominal target</div></article>
-      <article class="card"><div class="card-label">Mean interval width</div><div class="card-value">264.79 <span style="font-size:14px;color:#91a1b5">bps</span></div><div class="card-note">Spread uncertainty range</div></article>
+      <article class="card"><div class="card-label">Ensemble mean absolute error</div><div class="card-value" id="mae">—</div><div class="card-note">Observed out-of-time trades</div></article>
+      <article class="card"><div class="card-label">90% interval coverage</div><div class="card-value" id="coverage">—</div><div class="card-note">Nominal target: 90%</div></article>
+      <article class="card"><div class="card-label">90% interval width</div><div class="card-value" id="width">—</div><div class="card-note">Mean spread range</div></article>
+    </section>
+
+    <section class="panel">
+      <h2>Out-of-time model comparison</h2>
+      <p class="section-note">The ensemble blend is selected using a chronological validation window before conformal calibration.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Model</th><th>Rows</th><th>MAE (bps)</th><th>RMSE (bps)</th><th>R²</th><th>MAPE*</th></tr></thead>
+        <tbody id="model-metrics"><tr><td class="empty" colspan="6">Loading metrics…</td></tr></tbody>
+      </table></div>
+      <h2 style="margin-top:24px">Calibrated uncertainty</h2>
+      <p class="section-note">Mondrian CQR intervals calibrated by liquidity category. Small groups use the pooled calibration quantile.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Interval</th><th>Target</th><th>Observed</th><th>Mean width (bps)</th><th>Winkler score</th><th>Pinball lower / upper</th></tr></thead>
+        <tbody id="interval-metrics"><tr><td class="empty" colspan="6">Loading metrics…</td></tr></tbody>
+      </table></div>
+      <p class="chart-label">*MAPE excludes observed spreads below 1 bp in absolute value.</p>
+      <p class="chart-label" id="ensemble-weight"></p>
     </section>
 
     <section class="panel" aria-labelledby="results-title">
@@ -133,6 +150,21 @@
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
     const number = (value, digits = 1) => Number(value).toFixed(digits);
 
+    function renderMetrics(metrics) {
+      const ensemble = metrics.model_comparison.optimized_ensemble;
+      const interval = metrics.intervals["90"];
+      document.querySelector("#mae").textContent = `${number(ensemble.mae_bps, 2)} bps`;
+      document.querySelector("#coverage").textContent = `${number(interval.coverage * 100, 2)}%`;
+      document.querySelector("#width").textContent = `${number(interval.mean_width_bps, 2)} bps`;
+      document.querySelector("#model-metrics").innerHTML = Object.entries(metrics.model_comparison).map(([name, value]) =>
+        `<tr><td>${escapeHtml(name.replaceAll("_", " "))}</td><td>${value.sample_count}</td><td>${number(value.mae_bps, 2)}</td><td>${number(value.rmse_bps, 2)}</td><td>${value.r2 === null ? "N/A" : number(value.r2, 3)}</td><td>${value.mape_pct === null ? "N/A" : `${number(value.mape_pct, 2)}%`}</td></tr>`
+      ).join("");
+      document.querySelector("#interval-metrics").innerHTML = Object.entries(metrics.intervals).map(([level, value]) =>
+        `<tr><td>${escapeHtml(level)}%</td><td>${number(value.target_coverage * 100, 1)}%</td><td>${number(value.coverage * 100, 2)}%</td><td>${number(value.mean_width_bps, 2)}</td><td>${number(value.winkler_score, 2)}</td><td>${number(value.lower_pinball_loss, 2)} / ${number(value.upper_pinball_loss, 2)}</td></tr>`
+      ).join("");
+      document.querySelector("#ensemble-weight").textContent = `Validation-tuned blend: ${number(metrics.ensemble.lightgbm_weight * 100, 0)}% LightGBM + ${number(metrics.ensemble.matrix_pricing_weight * 100, 0)}% matrix-pricing baseline.`;
+    }
+
     function render() {
       const query = search.value.trim().toLowerCase();
       const shown = rows.filter((row) => {
@@ -165,6 +197,16 @@
     [search, liquidity, confidence].forEach((control) => control.addEventListener("input", () => { page = 0; render(); }));
     previous.addEventListener("click", () => { page = Math.max(0, page - 1); render(); });
     next.addEventListener("click", () => { page += 1; render(); });
+    fetch("./metrics.json")
+      .then((response) => {
+        if (!response.ok) throw new Error(`Could not load evaluation metrics (HTTP ${response.status}).`);
+        return response.json();
+      })
+      .then(renderMetrics)
+      .catch((error) => {
+        document.querySelector("#model-metrics").innerHTML = `<tr><td class="error" colspan="6">${escapeHtml(error.message)}</td></tr>`;
+        document.querySelector("#interval-metrics").innerHTML = '<tr><td class="error" colspan="6">Evaluation metrics unavailable.</td></tr>';
+      });
     fetch("./valuations.csv")
       .then((response) => {
         if (!response.ok) throw new Error(`Could not load valuation data (HTTP ${response.status}).`);
