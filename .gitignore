@@ -8,3 +8,4 @@ outputs/
 *.egg-info/
 .env
 .DS_Store
+.vercel
