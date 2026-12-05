@@ -11,7 +11,11 @@ from dateutil.relativedelta import relativedelta
 from .bonds.pricing import price_from_spread
 from .data.generator import generate_data
 from .evaluate.metrics import coverage, mean_width, pinball_loss, spread_metrics, winkler_score
+from .explain.ood import OutOfDistributionDetector
+from .explain.shap_utils import write_shap_artifacts
 from .features.build import build_features
+from .market.regime import MarketRegimeDetector
+from .market.stress import run_stress_scenarios
 from .models.baseline import MatrixPricingBaseline
 from .models.gbm import GBMSpreadModel
 from .uncertainty.conformal import MondrianConformal
@@ -232,6 +236,7 @@ def run_pipeline(config_path: str, seed: int = 42, output_dir: str = "outputs"):
     calibrated_intervals = {}
     raw_test_quantiles = {}
     calibration_status = {}
+    calibrators = {}
     calibration_actual = calibration["spread_bps"].to_numpy(dtype=float)
     calibration_buckets = calibration["liquidity_bucket"].to_numpy()
     test_buckets = test["liquidity_bucket"].to_numpy()
@@ -260,6 +265,7 @@ def run_pipeline(config_path: str, seed: int = 42, output_dir: str = "outputs"):
         )
         calibrated_lower = np.minimum(calibrated_lower, ensemble_point)
         calibrated_upper = np.maximum(calibrated_upper, ensemble_point)
+        calibrators[level] = conformal
         calibrated_intervals[level] = (calibrated_lower, calibrated_upper)
         raw_test_quantiles[level] = (test_lower, test_upper)
         calibration_status[level] = {
@@ -340,6 +346,14 @@ def run_pipeline(config_path: str, seed: int = 42, output_dir: str = "outputs"):
     flags = np.where(widths >= refer, "REFER_TO_HUMAN", np.where(widths >= wide, "WIDE", "OK"))
 
     price_point = _cashflow_prices(test, ensemble_point)
+    regime_detector = MarketRegimeDetector().fit(train)
+    regimes = regime_detector.predict(
+        test,
+        pd.concat([train, calibration], ignore_index=True),
+    )
+    ood_detector = OutOfDistributionDetector().fit(train)
+    ood_scores = ood_detector.score(test)
+
     results = test[["bond_id", "timestamp", "rating", "sector", "liquidity_bucket"]].copy()
     results["matrix_spread_bps"] = baseline_point
     results["lightgbm_spread_bps"] = lightgbm_point
@@ -352,6 +366,103 @@ def run_pipeline(config_path: str, seed: int = 42, output_dir: str = "outputs"):
     results["point_price"] = price_point
     results["lower_price"] = _cashflow_prices(test, upper_90)
     results["upper_price"] = _cashflow_prices(test, lower_90)
+    results["market_regime"] = regimes["market_regime"].to_numpy()
+    results["regime_spread_z"] = regimes["regime_spread_z"].to_numpy(dtype=float)
+    results["prior_spread_volatility_bps"] = regimes["prior_spread_volatility_bps"].to_numpy(dtype=float)
+    results["ood_score"] = ood_scores["ood_score"].to_numpy(dtype=float)
+    results["is_ood"] = ood_scores["is_ood"].to_numpy(dtype=bool)
+    results["ood_reasons"] = ood_scores["ood_reasons"].to_numpy()
+
+    review_reasons = []
+    review_priorities = []
+    disagreement_limit = float(config.get("review_model_disagreement_bps", 125.0))
+    pooled_fallbacks = set(calibration_status["90"]["groups_using_pooled_fallback"])
+    for row_index, row in enumerate(test.itertuples(index=False)):
+        reasons = []
+        if widths[row_index] >= refer:
+            reasons.append(f"90% spread interval width is {widths[row_index]:.1f} bps (review threshold {refer:.1f} bps)")
+        elif widths[row_index] >= wide:
+            reasons.append(f"90% spread interval width is {widths[row_index]:.1f} bps (wide threshold {wide:.1f} bps)")
+        if bool(ood_scores.iloc[row_index]["is_ood"]):
+            reasons.extend(ood_scores.iloc[row_index]["ood_reasons"].split("; "))
+        disagreement = abs(lightgbm_point[row_index] - baseline_point[row_index])
+        if disagreement >= disagreement_limit:
+            reasons.append(
+                f"LightGBM and matrix-pricing estimates disagree by {disagreement:.1f} bps"
+            )
+        regime = str(regimes.iloc[row_index]["market_regime"])
+        if regime in {"stressed", "crisis-like"}:
+            reasons.append(f"Recent market inputs indicate a {regime} regime")
+        elif regime == "volatile":
+            reasons.append("Recent market inputs indicate a volatile regime")
+        if str(row.liquidity_bucket) in pooled_fallbacks:
+            reasons.append("Liquidity group has too few calibration samples; pooled correction used")
+        if pd.isna(row.rating):
+            reasons.append("Credit rating is missing")
+
+        severe_reason = (
+            bool(ood_scores.iloc[row_index]["is_ood"])
+            or widths[row_index] >= refer
+            or disagreement >= disagreement_limit
+            or regime == "crisis-like"
+        )
+        if severe_reason:
+            review_priorities.append("high")
+            flags[row_index] = "REFER_TO_HUMAN"
+        elif reasons:
+            review_priorities.append("medium")
+            if flags[row_index] == "OK":
+                flags[row_index] = "WIDE"
+        else:
+            review_priorities.append("none")
+            reasons.append("No configured review trigger")
+        review_reasons.append("; ".join(reasons))
+
+    results["confidence_flag"] = flags
+    results["review_priority"] = review_priorities
+    results["review_reasons"] = review_reasons
+
+    test_with_regime = results.copy()
+    test_with_regime["spread_bps"] = test["spread_bps"].to_numpy(dtype=float)
+    regime_metrics = {}
+    for regime, group in test_with_regime.loc[observed_mask].groupby("market_regime"):
+        group_actual = group["spread_bps"].to_numpy(dtype=float)
+        group_prediction = group["point_spread_bps"].to_numpy(dtype=float)
+        group_lower = group["lower_spread_bps_90"].to_numpy(dtype=float)
+        group_upper = group["upper_spread_bps_90"].to_numpy(dtype=float)
+        regime_metrics[str(regime)] = {
+            "sample_count": len(group),
+            "point_metrics": spread_metrics(group_actual, group_prediction),
+            "coverage_90": coverage(group_actual, group_lower, group_upper),
+            "mean_width_90_bps": mean_width(group_lower, group_upper),
+        }
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+    high_priority = np.flatnonzero(np.asarray(review_priorities) == "high")
+    waterfall_index = int(high_priority[0]) if len(high_priority) else int(np.argmax(widths))
+    shap_summary = write_shap_artifacts(
+        model.point,
+        test_features,
+        test["bond_id"].reset_index(drop=True),
+        output_path,
+        ensemble_weight,
+        waterfall_index,
+    )
+    stress_summary, _ = run_stress_scenarios(
+        test.assign(market_regime=regimes["market_regime"].to_numpy()),
+        ensemble_point,
+        price_point,
+        lower_90,
+        upper_90,
+        model,
+        baseline,
+        train,
+        ensemble_weight,
+        calibrators["90"],
+        output_path,
+        float(refer),
+    )
     results["confidence_flag"] = flags
 
     elapsed = time.perf_counter() - started
@@ -371,8 +482,48 @@ def run_pipeline(config_path: str, seed: int = 42, output_dir: str = "outputs"):
             "validation_period_start": str(pd.to_datetime(validation["timestamp"]).min().date()),
             "validation_period_end": str(pd.to_datetime(validation["timestamp"]).max().date()),
         },
+        "data_windows": {
+            "train_start": str(pd.to_datetime(train["timestamp"]).min().date()),
+            "train_end": str(pd.to_datetime(train["timestamp"]).max().date()),
+            "validation_start": str(pd.to_datetime(validation["timestamp"]).min().date()),
+            "validation_end": str(pd.to_datetime(validation["timestamp"]).max().date()),
+            "validation_scope": "Held-out tail of the train period; used only to select the ensemble weight.",
+            "calibration_start": str(pd.to_datetime(calibration["timestamp"]).min().date()),
+            "calibration_end": str(pd.to_datetime(calibration["timestamp"]).max().date()),
+            "test_start": str(pd.to_datetime(test["timestamp"]).min().date()),
+            "test_end": str(pd.to_datetime(test["timestamp"]).max().date()),
+        },
         "model_comparison": model_comparison,
         "intervals": interval_metrics,
+        "regimes": {
+            "method": "causal rule-based signals from prior matrix-pricing residuals and current observable quote/liquidity features",
+            "training_days": regime_detector.training_days,
+            "test_regime_counts": results["market_regime"].value_counts().to_dict(),
+            "test_metrics_by_regime": regime_metrics,
+        },
+        "ood": {
+            "test_count": int(len(results)),
+            "flagged_count": int(results["is_ood"].sum()),
+            "flagged_fraction": float(results["is_ood"].mean()),
+            "threshold": ood_detector.robust_z_threshold,
+            "reference_quantiles": [ood_detector.lower_quantile, ood_detector.upper_quantile],
+        },
+        "human_review": {
+            "review_thresholds": {
+                "wide_interval_bps": wide,
+                "refer_interval_bps": refer,
+                "model_disagreement_bps": disagreement_limit,
+            },
+            "priority_counts": results["review_priority"].value_counts().to_dict(),
+            "flag_counts": results["confidence_flag"].value_counts().to_dict(),
+        },
+        "explainability": {
+            "method": "TreeSHAP for LightGBM component only; attribution is multiplied by its ensemble weight",
+            "global_features": shap_summary["global_features"],
+            "waterfall_bond_id": shap_summary["waterfall_bond_id"],
+            "dependence_feature": shap_summary["dependence_feature"],
+        },
+        "stress_scenarios": stress_summary,
     }
 
     predictions = test[["bond_id", "spread_bps", "liquidity_bucket"]].copy()
@@ -387,9 +538,9 @@ def run_pipeline(config_path: str, seed: int = 42, output_dir: str = "outputs"):
     predictions["lower"] = lower_90
     predictions["upper"] = upper_90
 
-    output_path = Path(output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
     results.to_csv(output_path / "valuations.csv", index=False)
+    review_queue = results.loc[results["review_priority"] != "none"].copy()
+    review_queue.to_csv(output_path / "review_queue.csv", index=False)
     predictions.to_csv(output_path / "predictions.csv", index=False)
     with (output_path / "metrics.json").open("w", encoding="utf-8") as handle:
         json.dump(metrics, handle, indent=2, allow_nan=False)

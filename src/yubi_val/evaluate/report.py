@@ -135,7 +135,56 @@ def write_report(
                 _format_metric(group_metrics["mean_width_bps"]),
             )
         )
-    rows.extend(["</tbody></table><h2>Diagnostics</h2>"])
+    rows.extend(["</tbody></table><h2>Coverage by regime (90% interval)</h2>"])
+    for regime, group_metrics in metrics["regimes"]["test_metrics_by_regime"].items():
+        point_metrics = group_metrics["point_metrics"]
+        rows.append(
+            "<p>{}: N={}, MAE={} bps, coverage={:.1%}, mean width={} bps</p>".format(
+                escape(regime),
+                group_metrics["sample_count"],
+                _format_metric(point_metrics["mae_bps"]),
+                group_metrics["coverage_90"],
+                _format_metric(group_metrics["mean_width_90_bps"]),
+            )
+        )
+    rows.extend([
+        "<h2>Human-review queue</h2>",
+        "<p>Flagged: {} of {}. Priority counts: {}. Reasons are stored row-by-row in review_queue.csv.</p>".format(
+            metrics["human_review"]["priority_counts"].get("high", 0)
+            + metrics["human_review"]["priority_counts"].get("medium", 0),
+            metrics["valuations"],
+            escape(str(metrics["human_review"]["priority_counts"])),
+        ),
+        "<h2>Stress scenarios</h2>",
+        "<p>{}</p>".format(escape(metrics["stress_scenarios"]["interpretation"])),
+        "<table><thead><tr><th>Scenario</th><th>Mean spread change (bps)</th>"
+        "<th>Mean price change</th><th>Mean 90% width (bps)</th>"
+        "<th>Coverage guarantee</th></tr></thead><tbody>",
+    ])
+    for scenario in metrics["stress_scenarios"]["scenarios"]:
+        rows.append(
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>No</td></tr>".format(
+                escape(scenario["scenario"]),
+                _format_metric(scenario["mean_spread_change_bps"]),
+                _format_metric(scenario["mean_price_change"]),
+                _format_metric(scenario["mean_90_interval_width_bps"]),
+            )
+        )
+    rows.extend(["</tbody></table><h2>Explainability</h2>"])
+    rows.append(
+        "<p>TreeSHAP explains the LightGBM component only. Each feature attribution is scaled by "
+        "the validation-selected LightGBM ensemble weight; matrix-pricing contribution is not "
+        "feature-attributed here. Example waterfall bond: {}.</p>".format(
+            escape(metrics["explainability"]["waterfall_bond_id"])
+        )
+    )
+    for image, alt in (
+        ("shap_global_importance.png", "Global mean absolute SHAP feature importance"),
+        ("shap_dependence.png", "SHAP dependence for the most important feature"),
+        ("shap_waterfall.png", "SHAP waterfall for an escalated example bond"),
+    ):
+        rows.append(f"<img src='{image}' alt='{escape(alt)}'>")
+    rows.extend(["<h2>Diagnostics</h2>"])
     rows.append("<img src='predicted_vs_actual.png' alt='Predicted versus observed spreads'>")
     if not coverage_by_bucket.empty:
         rows.append("<img src='coverage_by_bucket.png' alt='Coverage by liquidity bucket'>")

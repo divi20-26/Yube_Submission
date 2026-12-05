@@ -10,20 +10,31 @@ class MatrixPricingBaseline:
         return self
 
     def predict(self, frame: pd.DataFrame) -> np.ndarray:
-        predictions = []
-        for _, bond in frame.iterrows():
-            bucket = int(bond["maturity_years"] // 2)
-            candidates = self.lookup[
-                (self.lookup["rating"] == bond["rating"])
-                & (self.lookup["sector"] == bond["sector"])
-                & (self.lookup["maturity_bucket"] == bucket)
-            ]
-            if len(candidates) == 0:
-                candidates = self.lookup[
-                    (self.lookup["rating"] == bond["rating"])
-                    & (self.lookup["sector"] == bond["sector"])
-                ]
-            if len(candidates) == 0:
-                candidates = self.lookup[self.lookup["rating"] == bond["rating"]]
-            predictions.append(float(candidates["spread_bps"].median()) if len(candidates) else self.global_median)
-        return np.asarray(predictions)
+        candidates = frame[["rating", "sector", "maturity_years"]].copy()
+        candidates["maturity_bucket"] = (candidates["maturity_years"] // 2).astype(int)
+        predictions = np.full(len(frame), np.nan, dtype=float)
+
+        for keys in (
+            ["rating", "sector", "maturity_bucket"],
+            ["rating", "sector"],
+            ["rating"],
+        ):
+            missing = np.isnan(predictions)
+            if not missing.any():
+                break
+            lookup = (
+                self.lookup.groupby(keys, dropna=True)["spread_bps"]
+                .median()
+                .rename("_prediction")
+                .reset_index()
+            )
+            matched = candidates.loc[missing, keys].merge(
+                lookup,
+                on=keys,
+                how="left",
+                sort=False,
+                validate="many_to_one",
+            )
+            predictions[missing] = matched["_prediction"].to_numpy()
+
+        return np.nan_to_num(predictions, nan=self.global_median)

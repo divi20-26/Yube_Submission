@@ -5,7 +5,7 @@
 **Problem:** Problem 2 - Illiquid Asset Valuation & Uncertainty Calibration  
 **Repository:** https://github.com/divi20-26/Yube_Submission
 **Live Demo:** https://yubi-challenge-problem2.vercel.app/
-**Frozen Commit SHA:** 389b613c048c100da67a8a3c615ee164ef9c228f
+**Frozen Commit SHA:** Pending YUBI 2.0 milestone commit
 
 ## Problem
 
@@ -18,13 +18,14 @@ We estimate the spread of bonds that rarely trade, then convert spread to price.
 3. Compare a matrix-pricing baseline with LightGBM; tune their blend on a chronological validation window.
 4. Calibrate nested 80%, 90%, and 95% spread intervals with Mondrian CQR by liquidity bucket.
 5. Convert point and interval spreads to cash-flow prices using each bond's day-count convention.
-6. Route wide 90% intervals to WIDE or REFER_TO_HUMAN review flags.
+6. Route wide, out-of-distribution, model-disagreement, or stressed-regime cases to a reasoned human-review queue.
+7. Generate global and bond-level TreeSHAP explanations and transparent counterfactual rate, credit, and liquidity stresses.
 
-Trade-offs: spread is modeled because it is stable relative to price; CQR avoids distributional assumptions; small liquidity groups use a pooled calibration quantile and report that fallback explicitly.
+Trade-offs: spread is modeled because it is stable relative to price; CQR avoids distributional assumptions; small liquidity groups use a pooled calibration quantile and report that fallback explicitly. Stress coverage is not guaranteed because the scenarios reuse historical corrections.
 
 ## Architecture
 
-CQR conformity scores are `max(q_lo-s, s-q_hi)`. Each sufficiently populated liquidity group gets an empirical correction quantile; undersized groups use the pooled correction. The resulting 80%, 90%, and 95% intervals are nested and include the point estimate. The ensemble weight is chosen on a validation window that precedes the independent conformal calibration window. Cash-flow prices discount scheduled coupons and principal with the row's ACT/365, 30/360, or ACT/ACT convention. Since the synthetic data has no issue date, the cash-flow schedule is anchored at the valuation date and uses a maturity date derived from the generated tenor.
+CQR conformity scores are `max(q_lo-s, s-q_hi)`. Each sufficiently populated liquidity group gets an empirical correction quantile; undersized groups use the pooled correction. The resulting 80%, 90%, and 95% intervals are nested and include the point estimate. The ensemble weight is chosen on a validation window that precedes the independent conformal calibration window. Cash-flow prices discount scheduled coupons and principal with the row's ACT/365, 30/360, or ACT/ACT convention. Since the synthetic data has no issue date, the cash-flow schedule is anchored at the valuation date and uses a maturity date derived from the generated tenor. TreeSHAP explanations are for the LightGBM component and are weighted by the ensemble's LightGBM coefficient; the matrix-pricing component is shown separately.
 
 ## Invariants
 
@@ -36,10 +37,12 @@ CQR conformity scores are `max(q_lo-s, s-q_hi)`. Each sufficiently populated liq
 - Train/validation/calibration/test timestamps are strictly chronological.
 - Conformal intervals are calibrated outside training data.
 - A fixed seed reproduces generated data and valuation outputs.
+- Regime labels for a date are independent of that date's observed test spreads.
+- Stress outputs explicitly mark coverage guarantees as unavailable.
 
 ## Benchmarks
 
-With the checked-in default configuration and seed 42, 275 observed out-of-time rows produced 48.44 bps MAE for matrix pricing, 50.84 bps for LightGBM, and 47.78 bps for the validation-tuned blend. Empirical 80%/90%/95% interval coverage was 80.4%/95.3%/99.3%. These results are synthetic-only and should not be read as market performance. `make run` writes detailed model, interval, and subgroup metrics to `outputs/metrics.json` and a summary to `outputs/report.html`.
+With the checked-in default configuration and seed 42, 275 observed out-of-time rows produced 48.44 bps MAE for matrix pricing, 50.84 bps for LightGBM, and 47.78 bps for the validation-tuned blend. Empirical 80%/90%/95% overall interval coverage was 80.4%/95.3%/99.3%. Group coverage varies on finite samples; for example, the 80% interval covered 67.6% of the 37 high-liquidity test observations. These results are synthetic-only and should not be read as market performance or as a claim of uniformly calibrated subgroup coverage. `make run` writes detailed model, interval, subgroup, review, stress, and explainability metrics to `outputs/metrics.json` and a summary to `outputs/report.html`.
 
 ## Scale and trade-offs
 

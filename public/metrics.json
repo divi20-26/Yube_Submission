@@ -1,9 +1,9 @@
 {
-  "runtime_seconds": 5.603902599999856,
+  "runtime_seconds": 8.288620899998932,
   "valuations": 567,
   "observed_test_rows": 275,
-  "test_inference_seconds": 0.007235400000354275,
-  "test_inference_rows_per_second": 78364.70685411135,
+  "test_inference_seconds": 0.006776400001399452,
+  "test_inference_rows_per_second": 83672.74657383036,
   "ensemble": {
     "lightgbm_weight": 0.74,
     "matrix_pricing_weight": 0.26,
@@ -11,6 +11,17 @@
     "validation_rows": 156,
     "validation_period_start": "2024-07-09",
     "validation_period_end": "2024-08-26"
+  },
+  "data_windows": {
+    "train_start": "2024-01-01",
+    "train_end": "2024-08-26",
+    "validation_start": "2024-07-09",
+    "validation_end": "2024-08-26",
+    "validation_scope": "Held-out tail of the train period; used only to select the ensemble weight.",
+    "calibration_start": "2024-08-27",
+    "calibration_end": "2024-11-14",
+    "test_start": "2024-11-15",
+    "test_end": "2025-02-03"
   },
   "model_comparison": {
     "matrix_pricing": {
@@ -354,5 +365,208 @@
         }
       }
     }
+  },
+  "regimes": {
+    "method": "causal rule-based signals from prior matrix-pricing residuals and current observable quote/liquidity features",
+    "training_days": 238,
+    "test_regime_counts": {
+      "normal": 476,
+      "stressed": 91
+    },
+    "test_metrics_by_regime": {
+      "normal": {
+        "sample_count": 232,
+        "point_metrics": {
+          "sample_count": 232,
+          "mae_bps": 47.575470908683656,
+          "rmse_bps": 65.81224846668694,
+          "r2": 0.7468341251719268,
+          "mape_pct": 38.564619291537994,
+          "mape_sample_count": 232
+        },
+        "coverage_90": 0.9525862068965517,
+        "mean_width_90_bps": 252.14702141634532
+      },
+      "stressed": {
+        "sample_count": 43,
+        "point_metrics": {
+          "sample_count": 43,
+          "mae_bps": 48.860328014888545,
+          "rmse_bps": 57.16127554813151,
+          "r2": 0.8306205724606519,
+          "mape_pct": 35.366032033041336,
+          "mape_sample_count": 43
+        },
+        "coverage_90": 0.9534883720930233,
+        "mean_width_90_bps": 275.40558465644466
+      }
+    }
+  },
+  "ood": {
+    "test_count": 567,
+    "flagged_count": 105,
+    "flagged_fraction": 0.18518518518518517,
+    "threshold": 4.0,
+    "reference_quantiles": [
+      0.01,
+      0.99
+    ]
+  },
+  "human_review": {
+    "review_thresholds": {
+      "wide_interval_bps": 150,
+      "refer_interval_bps": 300,
+      "model_disagreement_bps": 125.0
+    },
+    "priority_counts": {
+      "medium": 356,
+      "high": 206,
+      "none": 5
+    },
+    "flag_counts": {
+      "WIDE": 356,
+      "REFER_TO_HUMAN": 206,
+      "OK": 5
+    }
+  },
+  "explainability": {
+    "method": "TreeSHAP for LightGBM component only; attribution is multiplied by its ensemble weight",
+    "global_features": [
+      {
+        "feature": "rating_B",
+        "mean_abs_shap_bps": 79.22306455075899,
+        "mean_abs_ensemble_component_bps": 58.62506776756165
+      },
+      {
+        "feature": "rating_BB",
+        "mean_abs_shap_bps": 35.682841892521374,
+        "mean_abs_ensemble_component_bps": 26.405303000465818
+      },
+      {
+        "feature": "rating_BBB",
+        "mean_abs_shap_bps": 15.00526155225897,
+        "mean_abs_ensemble_component_bps": 11.103893548671637
+      },
+      {
+        "feature": "issue_size",
+        "mean_abs_shap_bps": 10.161507116660612,
+        "mean_abs_ensemble_component_bps": 7.5195152663288525
+      },
+      {
+        "feature": "seniority_Senior",
+        "mean_abs_shap_bps": 8.61435400405783,
+        "mean_abs_ensemble_component_bps": 6.374621963002794
+      },
+      {
+        "feature": "rating_A",
+        "mean_abs_shap_bps": 8.589159702885416,
+        "mean_abs_ensemble_component_bps": 6.3559781801352075
+      },
+      {
+        "feature": "callable",
+        "mean_abs_shap_bps": 8.180544878268734,
+        "mean_abs_ensemble_component_bps": 6.053603209918863
+      },
+      {
+        "feature": "coupon",
+        "mean_abs_shap_bps": 6.640227279967178,
+        "mean_abs_ensemble_component_bps": 4.9137681871757115
+      },
+      {
+        "feature": "benchmark_yield",
+        "mean_abs_shap_bps": 6.436708839154801,
+        "mean_abs_ensemble_component_bps": 4.763164540974553
+      },
+      {
+        "feature": "maturity_years",
+        "mean_abs_shap_bps": 6.298273116395546,
+        "mean_abs_ensemble_component_bps": 4.660722106132703
+      },
+      {
+        "feature": "sector_Govt",
+        "mean_abs_shap_bps": 5.8995945508619565,
+        "mean_abs_ensemble_component_bps": 4.365699967637847
+      },
+      {
+        "feature": "rating_AAA",
+        "mean_abs_shap_bps": 5.779189796792554,
+        "mean_abs_ensemble_component_bps": 4.27660044962649
+      }
+    ],
+    "waterfall_bond_id": "B00319",
+    "dependence_feature": "rating_B"
+  },
+  "stress_scenarios": {
+    "interpretation": "Counterfactual model scenarios. Reuses historical conformal corrections; coverage is not guaranteed after a stress transformation.",
+    "scenarios": [
+      {
+        "scenario": "Rate hike +100 bps",
+        "rate_shift_bps": 100.0,
+        "rating_downgrade_steps": 0,
+        "days_since_trade_multiplier": 1.0,
+        "bid_ask_shift_bps": 0.0,
+        "volume_multiplier": 1.0,
+        "bond_count": 567,
+        "mean_spread_change_bps": -24.8207047557956,
+        "mean_price_change": -4.56096269069455,
+        "mean_price_change_pct": -4.767033434821674,
+        "mean_90_interval_width_bps": 272.689142568748,
+        "mean_90_interval_width_change_bps": 10.748407347602676,
+        "refer_to_human_count": 164,
+        "refer_threshold_bps": 300.0,
+        "coverage_guarantee_under_stress": false
+      },
+      {
+        "scenario": "Credit deterioration -1 notch",
+        "rate_shift_bps": 0.0,
+        "rating_downgrade_steps": 1,
+        "days_since_trade_multiplier": 1.0,
+        "bid_ask_shift_bps": 0.0,
+        "volume_multiplier": 1.0,
+        "bond_count": 567,
+        "mean_spread_change_bps": 57.29859135883035,
+        "mean_price_change": -3.3933392607686215,
+        "mean_price_change_pct": -3.574625009522787,
+        "mean_90_interval_width_bps": 262.66511814052166,
+        "mean_90_interval_width_change_bps": 0.7243829193762679,
+        "refer_to_human_count": 150,
+        "refer_threshold_bps": 300.0,
+        "coverage_guarantee_under_stress": false
+      },
+      {
+        "scenario": "Liquidity crisis",
+        "rate_shift_bps": 0.0,
+        "rating_downgrade_steps": 0,
+        "days_since_trade_multiplier": 2.0,
+        "bid_ask_shift_bps": 25.0,
+        "volume_multiplier": 0.25,
+        "bond_count": 567,
+        "mean_spread_change_bps": -2.8942868866792595,
+        "mean_price_change": 0.139389989528538,
+        "mean_price_change_pct": 0.15876098926840967,
+        "mean_90_interval_width_bps": 300.52732053148435,
+        "mean_90_interval_width_change_bps": 38.58658531033895,
+        "refer_to_human_count": 278,
+        "refer_threshold_bps": 300.0,
+        "coverage_guarantee_under_stress": false
+      },
+      {
+        "scenario": "Combined crisis",
+        "rate_shift_bps": 200.0,
+        "rating_downgrade_steps": 2,
+        "days_since_trade_multiplier": 2.0,
+        "bid_ask_shift_bps": 25.0,
+        "volume_multiplier": 0.25,
+        "bond_count": 567,
+        "mean_spread_change_bps": 90.74596902369595,
+        "mean_price_change": -15.886272322886784,
+        "mean_price_change_pct": -16.531853770262842,
+        "mean_90_interval_width_bps": 366.87381787797443,
+        "mean_90_interval_width_change_bps": 104.9330826568291,
+        "refer_to_human_count": 420,
+        "refer_threshold_bps": 300.0,
+        "coverage_guarantee_under_stress": false
+      }
+    ]
   }
 }
